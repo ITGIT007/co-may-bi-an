@@ -2,17 +2,17 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="16ba7e99829a">
+<meta name="build" content="74f940a6deb0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#2a2f3a">
+<meta name="theme-color" content="#4dd0e1">
 <title>Cỗ Máy Bí Ẩn – Đoán Luật Phép Cộng Trừ</title>
 <meta name="description" content="Game trí tuệ cho bé: bỏ số vào cỗ máy, quan sát số đi ra rồi đoán luật bí mật (cộng, trừ, hai bước). Rèn tìm quy luật. Chơi bằng bàn tay qua camera hoặc chuột/chạm.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap&subset=vietnamese" rel="stylesheet">
 <style>
-  :root { --a:#ffca28; --c1:#4a3b2a; --c2:#2a2016; --bd:#120d08; --pill:rgba(30,24,16,.82); }
+  :root { --a:#ffca28; --c1:#0097a7; --c2:#006064; --bd:#002f33; --pill:rgba(0,96,100,.88); }
   * { box-sizing:border-box; }
-  html, body { margin:0; height:100%; overflow:hidden; background:#2a2f3a; color:#fff; font-family:"Baloo 2","Segoe UI", system-ui, -apple-system, Roboto, sans-serif; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#4dd0e1; color:#fff; font-family:"Baloo 2","Segoe UI", system-ui, -apple-system, Roboto, sans-serif; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
   #game { position:fixed; inset:0; display:block; touch-action:none; }
   .hidden { display:none !important; }
   #hud { position:fixed; left:0; right:0; top:0; padding:max(8px, env(safe-area-inset-top)) 10px 8px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; pointer-events:none; z-index:2; }
@@ -733,9 +733,9 @@ const GAME = {
     if (anim) { anim.t += dt; if (anim.t > 2.2) { log.push([anim.n, anim.y]); anim = null; q++; makeOpts(); updHud(); } }
   },
   draw(c, t) {
-    if (!lv) { c.fillStyle = '#2a2f3a'; c.fillRect(0, 0, W, H); return; }
-    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3b4252'); g.addColorStop(1, '#1f232b'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.strokeStyle = 'rgba(255,255,255,0.04)'; c.lineWidth = 1; for (let x = 0; x < W; x += 40 * U) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); } c.fillStyle = '#4e342e'; c.fillRect(0, H - 18 * U, W, 18 * U);
+    if (!lv) { c.fillStyle = '#4dd0e1'; c.fillRect(0, 0, W, H); return; }
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#b2ebf2'); g.addColorStop(1, '#80deea'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 1; for (let x = 0; x < W; x += 40 * U) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); } c.fillStyle = '#ffb74d'; c.fillRect(0, H - 18 * U, W, 18 * U);
     drawBoard(c, t); drawMachine(c, t);
     if (!anim && !won) for (const b of BTN) { const hov = inR(b, ptr.x, ptr.y); if (qs[q] === 'rule') { c.globalAlpha = b.o.bad ? 0.4 : 1; c.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(c, b.x + 3, b.y + 4, b.w, b.h, 12); c.fill(); c.fillStyle = hov ? '#fff8e1' : '#fffdf6'; roundRect(c, b.x, b.y, b.w, b.h, 12); c.fill(); c.strokeStyle = '#b8860b'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#3e2723'; c.font = `800 ${Math.min(b.h * 0.42, 22 * U)}px "Segoe UI", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.o.v, b.x + b.w / 2, b.y + b.h / 2); c.globalAlpha = 1; }
       else { c.globalAlpha = b.o.bad ? 0.35 : 1; ball(c, b.x + b.w / 2, b.y + b.h / 2 + (hov ? -3 : 0), b.w / 2, b.o.v, hov ? '#fb8c00' : '#f57c00'); c.globalAlpha = 1; } }
