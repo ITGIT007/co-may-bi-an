@@ -2,11 +2,11 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="6a1130b0e036">
+<meta name="build" content="223df6a87ff3">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#4dd0e1">
-<title>Cỗ Máy Bí Ẩn – Đoán Luật Phép Cộng Trừ</title>
-<meta name="description" content="Game trí tuệ: bỏ số vào cỗ máy, quan sát số đi ra rồi đoán luật bí mật (cộng, trừ, hai bước). Rèn tìm quy luật. Chơi bằng bàn tay qua camera hoặc chuột/chạm.">
+<title>Cỗ Máy Bí Ẩn – Đoán Luật Bí Mật</title>
+<meta name="description" content="Game trí tuệ: xem số vào, số ra rồi đoán luật bí mật của cỗ máy: cộng, trừ, nhân, chia, hai bước, tìm ngược và máy đặc biệt. Mỗi lần chơi một luật khác. Chơi bằng bàn tay qua camera hoặc chuột/chạm.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap&subset=vietnamese" rel="stylesheet">
 <style>
@@ -65,7 +65,7 @@
     #toast { top:calc(var(--hudh, 90px) + 4px); font-size:13px; max-width:90vw; padding:3px 10px; } }
   .nofs #btnFull { display:none; }
   .pz { display:flex; justify-content:center; gap:8px; margin:10px 0 0; } .pz .btn { margin:0; font-size:16px; padding:8px 14px; }
-  
+  .chs { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; margin:8px 0 2px; } .chs button { font:inherit; font-size:20px; line-height:1.15; color:#fff; background:rgba(0,0,0,.24); border:2.5px solid transparent; border-radius:12px; padding:5px 1px; cursor:pointer; min-height:46px; } .chs small { display:block; font-size:12px; font-weight:700; line-height:1.15; } .chs .on { border-color:var(--a); background:rgba(255,255,255,.18); } .lv .hide { display:none; } @media (max-width:560px) { .chs { grid-template-columns:repeat(3,1fr); } .chs button { min-height:42px; padding:3px 1px; } } @media (orientation:portrait) { #toast { top:38%; } }
   @media (prefers-reduced-motion:reduce) { #card { animation:none; } #btnHint.pulse { animation:none; } }
   @media (max-width:560px) { #card { padding:14px 12px; border-radius:20px; } .btn { padding:8px 14px 6px; font-size:17px; } .row.play .btn { font-size:15px; padding:12px 6px; } .lv { grid-template-columns:repeat(auto-fill, minmax(44px, 1fr)); } .lv div { font-size:16px; } .stat { font-size:13px; } .pill { font-size:13px; padding:4px 8px; } #cam { width:116px; height:87px; } .hbtn { min-width:36px; height:36px; font-size:15px; } }
 </style>
@@ -82,6 +82,7 @@
   /* ---- Giảm tải cho điện thoại, để trình duyệt không đóng trang giữa chừng ----
      1. giới hạn độ phân giải khi vẽ (mắt thường không thấy khác), 2. không vẽ quá 60 hình/giây, mở bảng lâu thì 30,
      3. trang bị đóng đột ngột: ghi lại, lần sau tự chạy nhẹ hơn và mở lại đúng màn đang chơi. */
+  let been = false; try { been = localStorage.getItem('apf_run_' + SLUG) !== null; } catch (e) { } // đã từng mở game này trên máy
   if (!isHome) {
     const RUN = 'apf_run_' + SLUG, old = LS.get(RUN, null), small = Math.min(screen.width, screen.height) < 1100 && matchMedia('(pointer: coarse)').matches;
     LS.set(RUN, null);
@@ -271,17 +272,21 @@
   const myBuild = () => { const m = document.querySelector('meta[name="build"]'); return m ? m.content : ''; };
   let lastChk = 0, shown = false;
   async function check() {
-    const mine = myBuild(); if (!mine || shown || !/github\.io$/.test(location.hostname) && !window.APF_TEST) return; if (Date.now() - lastChk < 4 * 60e3) return; lastChk = Date.now();
+    const mine = myBuild(); if (!mine || shown || !/github\.io$/.test(location.hostname) && !window.APF_TEST) return; if (Date.now() - lastChk < 45e3) return; lastChk = Date.now();
     try { const r = await fetch(location.pathname, { cache: 'no-store', headers: { Range: 'bytes=0-2047' } }); const tx = await r.text(); const m = tx.match(/<meta name="build" content="([^"]+)"/);
       if (m && m[1] !== mine) showUpd(); } catch (e) { }
   }
-  function showUpd() { if (shown) return; shown = true; const b = document.createElement('button'); b.id = 'apfUpd'; if (isHome) b.className = 'home';
+  function showUpd() { if (shown) return; shown = true; const o = document.getElementById('apfUpd'); if (o) o.remove(); const b = document.createElement('button'); b.id = 'apfUpd'; if (isHome) b.className = 'home';
     b.innerHTML = `${BONG('happy')}<span>✨ Có bản mới – chạm để cập nhật</span>`; document.body.appendChild(b); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('show')));
     b.onclick = async () => { b.querySelector('span').textContent = '⏳ Đang cập nhật…';
       try { if (window.caches) for (const k of await caches.keys()) { const c = await caches.open(k); await c.delete(location.pathname); } await fetch(location.pathname, { cache: 'reload' }); } catch (e) { }
       location.reload(); }; }
   window.apfShowUpdate = showUpd;
-  addEventListener('load', () => setTimeout(check, 2500));
+  /* trang đã tự lấy bản mới lúc mở: báo cho biết, rồi tự ẩn */
+  function saidUpd() { const mine = myBuild(); if (!mine || isHome) return; const k = 'apf_build_' + SLUG, old = LS.get(k, null); LS.set(k, mine); if (shown || (old ? old === mine : !been)) return;
+    const b = document.createElement('button'); b.id = 'apfUpd'; b.innerHTML = `${BONG('happy')}<span>✨ Đã cập nhật bản mới</span>`; document.body.appendChild(b); const bye = () => { b.classList.remove('show'); setTimeout(() => b.remove(), 500); }; b.onclick = bye; setTimeout(() => b.classList.add('show'), 60); setTimeout(bye, 6000); }
+  addEventListener('load', () => { setTimeout(saidUpd, 1500); setTimeout(check, 2500); });
+  setInterval(() => { if (!document.hidden) check(); }, 60e3); // trang mở sẵn lâu vẫn biết có bản mới
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
 
   /* ---- Thanh nút trong game: luôn gọn trên một dòng ----
@@ -818,56 +823,100 @@ function boot() { if (!document.fullscreenEnabled) document.body.classList.add('
 'use strict';
 /* =====================================================================
    CỖ MÁY BÍ ẨN – bỏ số vào máy, xem số đi ra, đoán luật bí mật.
-   Chỉ dùng phép cộng, trừ (phù hợp lớp 3). 24 cỗ máy.
+   Cuối lớp 2 lên lớp 3: 6 chặng, 24 cỗ máy. Mỗi lần chơi máy đổi luật và đổi số.
    ===================================================================== */
 const ri = (a, b, R) => a + Math.floor(R() * (b - a + 1));
+const tens = n => Math.floor(n / 10), ones = n => n % 10;
+// các luật: f là phép biến đổi, lo..hi là khoảng số vào, h là câu gợi cách nghĩ (không nói đáp án)
+const Q_ADD = 'So sánh từng cặp: số ra hơn hay kém số vào bao nhiêu? Cặp nào cũng phải giống nhau.', Q_MUL = 'Khoảng cách giữa số vào và số ra không đều nhau, vậy máy không chỉ cộng hay trừ. Thử nghĩ tới bảng nhân, bảng chia.', Q_TWO = 'Máy làm hai việc liền nhau. Thử nhân trước, rồi xem còn thừa hay thiếu bao nhiêu.';
+const add = a => ({ f: n => n + a, name: `Cộng ${a}`, k: 'add', h: Q_ADD }), sub = a => ({ f: n => n - a, name: `Trừ ${a}`, k: 'sub', h: Q_ADD });
+const mul = a => ({ f: n => n * a, name: `Nhân ${a}`, k: 'mul', a, lo: 1, hi: 10, h: Q_MUL }), div = a => ({ f: n => n / a, name: `Chia ${a}`, k: 'div', a, lo: a, hi: a * 10, h: Q_MUL });
+const mulp = (a, b) => ({ f: n => n * a + b, name: `Nhân ${a} rồi ${b > 0 ? 'cộng' : 'trừ'} ${Math.abs(b)}`, k: 'mulp', a, b, lo: b < 0 ? Math.ceil(-b / a) : 1, hi: 10, h: Q_TWO });
+const pmul = (b, a) => ({ f: n => (n + b) * a, name: `Cộng ${b} rồi nhân ${a}`, k: 'pmul', a, b, lo: 1, hi: 10 - b + 1, h: Q_TWO });
+const from = a => ({ f: n => a - n, name: `Lấy ${a} trừ đi số vào`, k: 'from', a, lo: 3, hi: a - 3, h: 'Số vào càng lớn thì số ra càng bé. Thử cộng số vào với số ra xem có gì đặc biệt?' });
+const swp = { f: n => ones(n) * 10 + tens(n), name: 'Đổi chỗ hai chữ số', k: 'swp', lo: 12, hi: 98, two: 1, h: 'Nhìn từng chữ số, đừng nhìn cả số. Chữ số hàng chục và hàng đơn vị đi đâu?' };
+const dsum = { f: n => tens(n) + ones(n), name: 'Cộng hai chữ số lại', k: 'dsum', lo: 11, hi: 99, two: 1, h: 'Nhìn từng chữ số, đừng nhìn cả số. Hai chữ số đó ghép lại thành số ra bằng cách nào?' };
+const dmul = { f: n => tens(n) * ones(n), name: 'Nhân hai chữ số với nhau', k: 'dmul', lo: 11, hi: 59, two: 1, h: dsum.h };
+const par = (a, b, s) => ({ f: n => (n % 2 === 0) === !s ? n + a : n - b, name: s ? `Số lẻ cộng ${a}, số chẵn trừ ${b}` : `Số chẵn cộng ${a}, số lẻ trừ ${b}`, k: 'par', a, b, s, lo: 12, hi: 50, h: 'Có số tăng, có số giảm. Những số tăng có gì giống nhau? Chúng là số chẵn hay số lẻ?' });
+const rg = (r, lo, hi) => Object.assign(r, { lo, hi });
 function mkRule(L, R) {
-  const add = a => ({ f: n => n + a, name: `Cộng ${a}`, k: 'add', a }), sub = a => ({ f: n => n - a, name: `Trừ ${a}`, k: 'sub', a });
-  const two = (a, b, s) => s ? { f: n => n + a - b, name: `Cộng ${a} rồi trừ ${b}`, k: 'two', a, b } : { f: n => n - a + b, name: `Trừ ${a} rồi cộng ${b}`, k: 'two2', a, b };
-  const dbl = { f: n => n + n, name: 'Cộng với chính số đó', k: 'dbl' }, swp = { f: n => (n % 10) * 10 + Math.floor(n / 10), name: 'Đổi chỗ hai chữ số', k: 'swp' };
-  let r, lo, hi;
-  if (L < 4) { r = add(L + 1); lo = 1; hi = 9; }
-  else if (L < 8) { r = R() < 0.5 ? add(ri(2, 6, R)) : sub(ri(1, 4, R)); lo = 5; hi = 15; }
-  else if (L < 12) { r = R() < 0.5 ? add(ri(4, 9, R)) : sub(ri(4, 9, R)); lo = 10; hi = 20; }
-  else if (L < 16) { r = [add(10), sub(10), add(9), sub(9), add(11)][Math.floor(R() * 5)]; lo = 12; hi = 50; }
-  else if (L < 20) { const a = ri(4, 9, R), b = ri(1, a - 1, R); r = two(a, b, R() < 0.6); lo = 10; hi = 30; }
-  else { const k = L === 20 ? 0 : L === 21 ? 1 : L === 22 ? 2 : Math.floor(R() * 3); if (k === 0) { r = dbl; lo = 1; hi = 10; } else if (k === 1) { r = swp; lo = 12; hi = 98; } else { const a = ri(6, 12, R), b = ri(2, 5, R); r = two(a, b, true); lo = 15; hi = 40; } }
-  r.lo = lo; r.hi = hi; return r;
+  const r = (a, b) => ri(a, b, R), one = (...a) => a[Math.floor(R() * a.length)](), pm = (a, lo, hi) => mulp(a, r(lo, hi) * (R() < 0.5 ? 1 : -1)), as = (a, b, lo, hi) => one(() => rg(add(r(a, b)), lo, hi), () => rg(sub(r(a, b)), Math.max(lo, b + 1), hi));
+  switch (L) {
+    case 0: return as(6, 9, 8, 45);
+    case 1: return as(11, 19, 20, 75);
+    case 2: return as(21, 39, 15, 60);
+    case 3: return from(10 * r(3, 10));
+    case 4: return one(() => mul(2), () => rg(add(r(3, 9)), 2, 10), () => mul(5));
+    case 5: return one(() => mul(5), () => mul(2), () => rg(add(r(8, 20)), 2, 10), () => from(r(11, 15)));
+    case 6: return one(() => div(2), () => div(5), () => rg(sub(r(3, 9)), 10, 20));
+    case 7: return one(() => mul(2), () => mul(5), () => div(2), () => div(5));
+    case 8: return mulp(2, r(1, 9));
+    case 9: return mulp(2, -r(1, 9));
+    case 10: return pm(5, 1, 4);
+    case 11: return one(() => pmul(r(1, 5), 2), () => pmul(r(1, 4), 5), () => pm(2, 3, 9));
+    case 12: return as(7, 19, 20, 75);
+    case 13: return one(() => mul(2), () => mul(5), () => div(2), () => div(5));
+    case 14: return pm(2, 1, 9);
+    case 15: return one(() => pm(5, 1, 5), () => pmul(r(1, 5), 2), () => pm(2, 3, 9));
+    case 16: return one(() => mul(3), () => mul(4));
+    case 17: return one(() => div(3), () => div(4));
+    case 18: return one(...[6, 7, 8, 9].flatMap(a => [() => mul(a), () => div(a)]));
+    case 19: return one(() => pm(3, 1, 9), () => pm(4, 1, 9), () => pmul(r(1, 4), 3));
+    case 20: return swp;
+    case 21: return one(() => dsum, () => dmul);
+    case 22: return par(r(2, 9), r(2, 9), R() < 0.5);
+    default: return one(() => swp, () => dsum, () => dmul, () => par(r(2, 9), r(2, 9), R() < 0.5), () => pm(3, 2, 9), () => from(100), () => pmul(r(2, 4), 4));
+  }
 }
+const okIn = (r, n) => { const y = r.f(n); if (!Number.isInteger(y) || y < 0 || y > 100) return false; return !r.two || (ones(n) > 0 && tens(n) !== ones(n)); };
+// luật gây nhầm: ưu tiên luật đúng với một vài cặp trên bảng nhưng sai ở cặp khác
 function decoys(r, pairs, R) {
-  const c = [];
-  const add = a => ({ f: n => n + a, name: `Cộng ${a}` }), sub = a => ({ f: n => n - a, name: `Trừ ${a}` });
-  if (r.k === 'add' || r.k === 'sub') { const a = r.a; c.push(r.k === 'add' ? sub(a) : add(a), (r.k === 'add' ? add : sub)(a + 1), (r.k === 'add' ? add : sub)(Math.max(1, a - 1)), (r.k === 'add' ? add : sub)(a + 2)); }
-  else if (r.k === 'two' || r.k === 'two2') { c.push({ f: n => n + r.b - r.a, name: r.k === 'two' ? `Cộng ${r.b} rồi trừ ${r.a}` : `Trừ ${r.b} rồi cộng ${r.a}` }, { f: n => n + r.a + r.b, name: `Cộng ${r.a} rồi cộng ${r.b}` }, r.k === 'two' ? add(r.a) : sub(r.a), r.k === 'two' ? sub(r.b) : add(r.b)); }
-  else if (r.k === 'dbl') c.push(add(5), add(2), { f: n => n + 1, name: 'Cộng 1' }, add(10));
-  else c.push(add(9), sub(9), add(10), { f: n => n, name: 'Giữ nguyên số' });
-  const ok = c.filter((d, i) => d.name !== r.name && c.findIndex(e => e.name === d.name) === i && pairs.some(([x, y]) => d.f(x) !== y)).sort(() => R() - 0.5);
-  return ok.slice(0, 2);
+  const c = [], { a, b } = r;
+  for (const [x, y] of pairs) { if (y > x) c.push(add(y - x)); if (y < x) c.push(sub(x - y)); if (x > 1 && y > x && y % x === 0 && y / x <= 10) c.push(mul(y / x)); }
+  const [px, py] = pairs[1], tot = px + py; if (py < px && r.k !== 'from' && tot > 10 && tot <= 100) c.push(from(tot)); const base = c.length;
+  if (r.k === 'add' || r.k === 'sub') { const d = Math.abs(pairs[0][1] - pairs[0][0]), same = r.k === 'add' ? add : sub; c.push(same(d + 1), same(d - 1), same(d + 10), (r.k === 'add' ? sub : add)(d)); }
+  if (r.k === 'mul') c.push(mul(a + 1), mulp(a, 1), mulp(a, -1)); if (r.k === 'div') c.push(div(a + 1), sub(a), mul(a)); if (r.k === 'from') c.push(from(a + 10), from(a - 1), sub(a));
+  if (r.k === 'mulp') c.push(mul(a), mulp(a, -b), mulp(a, b + 1), mulp(a + 1, b), ...(b > 0 ? [pmul(b, a)] : [])); if (r.k === 'pmul') c.push(mulp(a, b), pmul(b + 1, a), mul(a), mulp(a, a * b - 1));
+  if (r.two) c.push(...[swp, dsum, dmul, { f: n => Math.abs(tens(n) - ones(n)), name: 'Lấy chữ số lớn trừ chữ số bé' }, { f: n => tens(n), name: 'Chỉ giữ chữ số hàng chục' }]);
+  if (r.k === 'par') c.length = 0, c.push(par(r.a, r.b, !r.s), add(a), sub(b), par(a + 1, b, r.s), par(a, b + 1, r.s));
+  const near = new Set(c.slice(r.k === 'par' ? 0 : base).map(d => d.name)); const d0 = Math.abs(pairs[0][1] - pairs[0][0]) || 1; c.push(add(d0 + 1), sub(d0 + 1), add(d0 + 10));
+  const hit = d => pairs.filter(([x, y]) => d.f(x) === y).length, seen = new Set([r.name]), okk = [];
+  for (const d of c.map(d => [d, Math.min(hit(d), 1) * 0.6 + (near.has(d.name) ? 0.8 : 0) + R()]).sort((p, q) => q[1] - p[1]).map(p => p[0])) { if (seen.has(d.name) || hit(d) === pairs.length) continue; seen.add(d.name); okk.push(d); }
+  return okk.slice(0, 3);
 }
-const LEVELS = Array.from({ length: 24 }, (_, i) => ({ seed: 9301 + i * 577, i }));
-const ZONE = i => i < 4 ? 'Cộng nhỏ' : i < 8 ? 'Cộng · Trừ' : i < 12 ? 'Số lớn hơn' : i < 16 ? 'Chục tròn' : i < 20 ? 'Hai bước' : 'Máy đặc biệt';
-let LV = 0, lv = null, rule = null, Rn = null, log = [], q = 0, qs = [], chs = [], BTN = [], miss = 0, won = false, anim = null, flash = null, startT = 0, banner = null, gearA = 0, parts = [], land = true;
+const LEVELS = Array.from({ length: 24 }, (_, i) => ({ i }));
+const CHAPS = [['➕', 'Cộng, trừ'], ['✖️', 'Nhân, chia'], ['👣', 'Hai bước'], ['🔙', 'Tìm ngược'], ['🎒', 'Lên lớp 3'], ['🧩', 'Máy đặc biệt']], ZONE = i => CHAPS[Math.floor(i / 4)][1];
+// chặng Tìm ngược: màn đầu có 2 câu ngược, các màn sau cả 3 câu; chặng lớp 3 và hai bước thì câu cuối là câu ngược
+const REV = (i, k) => i === 12 ? k > 0 : i > 12 && i < 16 ? true : (i > 8 && i < 12 || i > 16 && i < 20) && k === 2;
+let chap = 0, decoyAll = [];
+let LV = 0, lv = null, nLog = 3, rule = null, Rn = null, log = [], q = 0, qs = [], chs = [], BTN = [], miss = 0, won = false, anim = null, flash = null, startT = 0, banner = null, gearA = 0, parts = [], land = true;
 let M = { x: 0, y: 0, w: 10, h: 10 }, BD = { x: 0, y: 0, w: 10, h: 10 };
 const prog = loadLS('cmba_prog', { stars: {}, best: {} });
 const unlocked = i => kitUnlocked(prog.stars, i);
 
 function loadLevel(i) {
-  LV = i; lv = LEVELS[i]; Rn = mulberry(lv.seed); rule = mkRule(i, Rn); const used = new Set(); const pick = () => { for (let a = 0; a < 200; a++) { const n = ri(rule.lo, rule.hi, Rn); if (rule.k === 'swp' && (n % 10 === 0 || n % 11 === 0)) continue; if (used.has(n) || rule.f(n) < 0) continue; used.add(n); return n; } return rule.lo; };
-  log = []; for (let k = 0; k < 3; k++) { const n = pick(); log.push([n, rule.f(n)]); } log.sort((a, b) => a[0] - b[0]);
-  qs = [pick(), pick(), pick(), 'rule']; q = 0; miss = 0; won = false; anim = null; flash = null; parts = []; startT = performance.now(); banner = { text: `Cỗ máy ${i + 1}`, t: 0 }; layout(); makeOpts(); updHud();
+  LV = i; lv = LEVELS[i]; Rn = mulberry(Math.floor(Math.random() * 2 ** 31)); const old = loadLS('cmba_old', []); for (let a = 0; a < 40; a++) { rule = mkRule(i, Rn); if (!old.includes(rule.name)) break; } saveLS('cmba_old', [rule.name, ...old.filter(x => x !== rule.name)].slice(0, 5));
+  const all = []; for (let n = rule.lo; n <= rule.hi; n++) if (okIn(rule, n)) all.push(n); for (let k = all.length - 1; k > 0; k--) { const j = Math.floor(Rn() * (k + 1)); [all[k], all[j]] = [all[j], all[k]]; }
+  let use = all; if (rule.k === 'par') { const ev = all.filter(n => n % 2 === 0), od = all.filter(n => n % 2); use = [ev[0], od[0], ev[1], od[1], ...[ev[2], od[2], ev[3]].sort(() => Rn() - 0.5)]; }
+  nLog = rule.k === 'par' ? 4 : 3; log = use.slice(0, nLog).map(n => [n, rule.f(n)]).sort((a, b) => a[0] - b[0]);
+  qs = [0, 1, 2].map(k => ({ n: use[nLog + k], rev: REV(i, k) })).concat('rule'); q = 0; miss = 0; won = false; anim = null; flash = null; parts = []; startT = performance.now(); banner = { text: `Cỗ máy ${i + 1}`, t: 0 }; layout(); makeOpts(); updHud();
   if (i === 0) toast('⚙️ Nhìn bảng: số nào đi vào thì số nào đi ra? Đoán số đi ra rồi chạm vào quả bóng đúng!', 6000);
-  if (i === 16) toast('🔁 Máy hai bước: làm phép thứ nhất, rồi làm tiếp phép thứ hai!', 5500);
+  const T = { 3: '🤔 Máy này lạ: số vào càng lớn thì số ra càng bé!', 4: '✖️ Từ máy này có thêm luật nhân. Cẩn thận: một cặp số có thể đúng với nhiều luật!', 8: '👣 Máy hai bước: làm phép thứ nhất, rồi làm tiếp phép thứ hai!', 12: '🔙 Tìm ngược: biết số đi ra, hãy tìm số đã bỏ vào!', 20: '🧩 Máy đặc biệt: hãy nhìn từng chữ số!', 22: '🧩 Máy này đối xử với các số không giống nhau!' }; if (T[i]) toast(T[i], 4500);
 }
 function makeOpts() {
-  const cur = qs[q]; if (cur === 'rule') { const d = decoys(rule, log, Rn); chs = [{ v: rule.name, ok: true }, ...d.map(x => ({ v: x.name }))].sort(() => Rn() - 0.5); }
-  else { const y = rule.f(cur), s = new Set([y]); const cand = [y + 1, y - 1, y + 2, y - 2, cur, rule.k === 'add' ? cur - rule.a : rule.k === 'sub' ? cur + rule.a : y + 10, y - 10].filter(v => v >= 0); while (s.size < 3 && cand.length) s.add(cand.splice(Math.floor(Rn() * cand.length), 1)[0]); chs = [...s].map(v => ({ v, ok: v === y })).sort(() => Rn() - 0.5); }
-  layoutOpts();
+  const cur = qs[q], mix = a => a.sort(() => Rn() - 0.5); if (cur === 'rule') chs = mix([{ v: rule.name, ok: true }, ...(decoyAll = decoys(rule, log, Rn)).map(x => ({ v: x.name }))]);
+  else { const n = cur.n, y = rule.f(n), ans = cur.rev ? n : y, [x0, y0] = log[0], d = y0 - x0, s = new Set([ans]);
+    const trap = cur.rev ? [y - d, rule.f(y), y + d, y] : [n + d, rule.a ? n * rule.a : n - d, rule.k === 'par' ? (rule.f(n) > n ? n - rule.b : n + rule.a) : n - d], near = mix([ans + 1, ans - 1, ans + 2, ans - 2, ans + 10, ans - 10]);
+    const good = v => Number.isInteger(v) && v >= 0 && v <= 110; for (const v of mix(trap.filter(good))) if (s.size < 3) s.add(v); for (const v of near.filter(good)) if (s.size < 4) s.add(v); chs = mix([...s].map(v => ({ v, ok: v === ans }))); }
+  layout();
 }
+// cặp số trên bảng mà luật vừa chọn làm sai, để người chơi tự kiểm tra
+function decoyMiss(name) { const d = decoyAll.find(x => x.name === name); return d && log.find(([x, y]) => d.f(x) !== y); }
 function choose(o) {
   if (anim || won || !o) return;
   if (o.ok) { sfx.right(); if (window.FX) FX.progress(q + 1); if (qs[q] === 'rule') { flash = { ok: true, t: 0 }; for (let k = 0; k < 24; k++) parts.push({ x: M.x + M.w / 2, y: M.y, vx: rand(-200, 200) * U, vy: rand(-320, -80) * U, life: rand(0.6, 1.2), col: ['#ffd54f', '#81d4fa', '#a5d6a7'][k % 3] }); won = true; setTimeout(winCard, 1200); }
-    else { anim = { t: 0, n: qs[q], y: rule.f(qs[q]) }; sfx.feed(); } }
-  else { miss++; sfx.wrong(); flash = { ok: false, t: 0 }; o.bad = 1; const e = log[0]; toast(qs[q] === 'rule' ? `🤔 Chưa đúng! Thử luật đó với ${e[0]} xem có ra ${e[1]} không?` : `🤔 Chưa đúng! Xem bảng: ${e[0]} ➜ ${e[1]}. Làm y như vậy với số ${qs[q]}.`, 3600); }
+    else { anim = { t: 0, n: qs[q].n, y: rule.f(qs[q].n) }; sfx.feed(); } }
+  else { miss++; sfx.wrong(); flash = { ok: false, t: 0 }; o.bad = 1; const bd = qs[q] === 'rule' && decoyMiss(o.v), e = bd || log[0]; toast(qs[q] === 'rule' ? `🤔 Chưa đúng! Thử luật đó với ${e[0]} xem có ra ${e[1]} không?` : qs[q].rev ? `🤔 Chưa đúng! Thử bỏ ${o.v} vào máy xem có ra ${rule.f(qs[q].n)} không?` : `🤔 Chưa đúng! Xem bảng: ${e[0]} ➜ ${e[1]}. Luật phải đúng với mọi cặp, rồi áp dụng cho số ${qs[q].n}.`, 3600); }
   updHud();
 }
 function winCard() {
@@ -885,12 +934,12 @@ function updHud() { setHud(`<div class="pill">⚙️ Máy <b>${LV + 1}</b></div>
 function layout() {
   if (!lv) return; const top = Math.max(60 * U, hudBottom(10 * U)); land = W > H * 1.1;
   if (land) { const ah = Math.min(130 * U, H * 0.2); M = { x: W * 0.06, y: top + 100 * U, w: W * 0.46, h: H - top - ah - 150 * U }; BD = { x: W * 0.58, y: top + 10 * U, w: W * 0.37, h: H - top - ah - 40 * U }; }
-  else { const bh = Math.min(H * 0.3, 260 * U); BD = { x: 12 * U, y: top + 4 * U, w: W - 24 * U, h: bh }; M = { x: W * 0.14, y: BD.y + bh + 100 * U, w: W * 0.72, h: Math.max(120, H - BD.y - bh - 100 * U - Math.max(150 * U, H * 0.2)) }; }
+  else { const bh = Math.min(H * 0.3, 260 * U); BD = { x: 12 * U, y: top + 4 * U, w: W - 24 * U, h: bh }; M = { x: W * 0.14, y: BD.y + bh + 100 * U, w: W * 0.72, h: Math.max(110, H - BD.y - bh - 100 * U - (qs[q] === 'rule' ? 4 * 54 + 50 * U : Math.max(150 * U, H * 0.2))) }; }
   layoutOpts();
 }
 function layoutOpts() {
   if (!lv) return; const rq = qs[q] === 'rule', n = chs.length, y0 = M.y + M.h + 30 * U, avail = H - y0 - 14 * U;
-  if (rq) { const bw = Math.min(W - 30 * U, 420 * U), bh = Math.min(56 * U, (avail - 16 * U) / 3); BTN = chs.map((o, i) => ({ o, x: (land ? W / 2 : W / 2) - bw / 2, y: Math.min(y0, H - 3 * (bh + 8 * U) - 8 * U) + i * (bh + 8 * U), w: bw, h: bh })); }
+  if (rq) { const bw = Math.min(W - 30 * U, 420 * U), col = land ? 2 : 1, rows = Math.ceil(n / col), bh = Math.min(Math.max(46, 56 * U), (avail - 8 * U * rows) / rows); BTN = chs.map((o, i) => ({ o, x: W / 2 - (bw * col + 12 * U * (col - 1)) / 2 + (i % col) * (bw + 12 * U), y: Math.min(y0, H - rows * (bh + 8 * U) - 8 * U) + Math.floor(i / col) * (bh + 8 * U), w: bw, h: bh })); }
   else { const r = Math.min(46 * U, avail * 0.45, W / (n * 2.8)), cx = land ? M.x + M.w / 2 : W / 2; BTN = chs.map((o, i) => ({ o, x: cx + (i - (n - 1) / 2) * r * 2.6 - r, y: Math.min(y0, H - r * 2 - 14 * U), w: r * 2, h: r * 2 })); }
 }
 const inR = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
@@ -921,14 +970,14 @@ function drawMachine(c, t) {
   // bóng đang vào / ra
   const r = Math.min(34 * U, w * 0.09);
   if (anim) { const k = anim.t; if (k < 0.6) ball(c, hx, y - 40 * U - r + ease(k / 0.6) * (r + 46 * U), r, anim.n, '#1e88e5'); if (k > 1.3) { const e = Math.min(1, (k - 1.3) / 0.6); ball(c, cx2 + 20 * U + e * 30 * U, cy2 + e * 14 * U - r * 0.4, r, anim.y, '#43a047'); } }
-  else if (qs[q] !== 'rule' && !won) { ball(c, hx, y - 46 * U - r + Math.sin(t * 3) * 3, r, qs[q], '#1e88e5'); ball(c, cx2 + 50 * U, cy2 + 6 * U - r * 0.4, r, '?', '#9e9e9e'); }
+  else if (qs[q] !== 'rule' && !won) { const v = qs[q], rv = v.rev; ball(c, hx, y - 46 * U - r + Math.sin(t * 3) * 3, r, rv ? '?' : v.n, rv ? '#9e9e9e' : '#1e88e5'); ball(c, cx2 + 50 * U, cy2 + 6 * U - r * 0.4, r, rv ? rule.f(v.n) : '?', rv ? '#43a047' : '#9e9e9e'); }
 }
 function drawBoard(c, t) {
   const b = BD; c.fillStyle = '#5d4037'; roundRect(c, b.x - 6, b.y - 6, b.w + 12, b.h + 12, 14); c.fill(); c.fillStyle = '#2e4a3a'; roundRect(c, b.x, b.y, b.w, b.h, 10); c.fill();
   const pad = 12 * U, rows = log.length + 1 + (qs[q] === 'rule' ? 0 : 0), lh = Math.min((b.h - pad * 2 - 30 * U) / Math.max(rows, 4), 46 * U); c.fillStyle = '#e8f5e9'; c.font = `800 ${Math.min(18 * U, b.w * 0.06)}px "Segoe UI", sans-serif`; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText('📋 Số vào ➜ Số ra', b.x + pad, b.y + pad);
   const fs = lh * 0.72; c.font = `700 ${fs}px "Segoe UI", sans-serif`; c.textAlign = 'center'; const cx = b.x + b.w / 2;
-  log.forEach(([a, y2], i) => { const yy = b.y + pad + 30 * U + i * lh; c.fillStyle = i >= 3 ? '#c5e1a5' : '#fff'; c.fillText(`${a}   ➜   ${y2}`, cx, yy); });
-  if (qs[q] !== 'rule' && !won) { const yy = b.y + pad + 30 * U + log.length * lh; c.fillStyle = `rgba(255,235,59,${0.75 + Math.sin(t * 5) * 0.25})`; c.fillText(`${qs[q]}   ➜   ?`, cx, yy); }
+  log.forEach(([a, y2], i) => { const yy = b.y + pad + 30 * U + i * lh; c.fillStyle = i >= nLog ? '#c5e1a5' : '#fff'; c.fillText(`${a}   ➜   ${y2}`, cx, yy); });
+  if (qs[q] !== 'rule' && !won) { const yy = b.y + pad + 30 * U + log.length * lh; c.fillStyle = `rgba(255,235,59,${0.75 + Math.sin(t * 5) * 0.25})`; c.fillText(qs[q].rev ? `?   ➜   ${rule.f(qs[q].n)}` : `${qs[q].n}   ➜   ?`, cx, yy); }
   else if (!won) { c.fillStyle = '#ffeb3b'; c.font = `800 ${Math.min(fs, 22 * U)}px "Segoe UI", sans-serif`; c.fillText('Luật bí mật là gì?', cx, b.y + pad + 30 * U + log.length * lh); }
 }
 const logPos = i => [BD.x + BD.w / 2, BD.y + 12 * U + 30 * U + i * Math.min((BD.h - 24 * U - 30 * U) / Math.max(log.length + 1, 4), 46 * U) + 14 * U];
@@ -938,15 +987,18 @@ const sfx = {
   wrong() { if (!ok()) return; const t = AC.currentTime; osc('square', 180, t, 0.25, 0.05, { slide: 120, lp: 900 }); nz(t, 0.2, 0.04, { type: 'lowpass', f0: 600 }); }
 };
 const GAME = {
+  chOf: i => Math.floor(i / 4),
   id: 'cmba', title: '⚙️ CỖ MÁY BÍ ẨN', hands: 1, tempo: 100, player: 'Nhà phát minh nhí', boardTitle: 'Tổng điểm các cỗ máy', fmt: s => s + ' điểm', amb: 'lab',
   camHint: '☝️ Chỉ ngón trỏ vào đáp án · 🤏 chụm tay để chọn',
   tutorial: () => { const b = BTN.find(b => b.o.ok); if (!b) return []; return [{ from: () => logPos(0), kind: 'tap', text: `📋 Bảng cho biết: ${log[0][0]} vào thì ${log[0][1]} ra. Máy đã làm gì với số?` }, { from: () => [b.x + b.w / 2, b.y + b.h / 2], kind: 'tap', text: 'Làm y như vậy với số mới rồi chạm vào đáp án!' }]; },
-  hint() { const e = log[0], d = e[1] - e[0]; const txt = qs[q] === 'rule' ? `Thử từng luật với ${e[0]}: luật nào cho ra đúng ${e[1]}?` : rule.k === 'add' || rule.k === 'sub' ? `Từ ${e[0]} đến ${e[1]}: số ${d > 0 ? 'tăng' : 'giảm'} ${Math.abs(d)}. Vậy ${qs[q]} ${d > 0 ? 'cộng' : 'trừ'} ${Math.abs(d)} bằng mấy?` : `So sánh kỹ từng cặp số trên bảng: ${log.map(p => p[0] + '➜' + p[1]).join(', ')}`; return [{ from: () => logPos(0), kind: 'tap', text: '💡 ' + txt }]; },
-  menu() { let c0 = 0; while (c0 < LEVELS.length - 1 && prog.stars[c0]) c0++; GAME.sel = c0;
-    showCard(`<h1>⚙️ CỖ MÁY BÍ ẨN</h1><p class="sub">Mỗi cỗ máy giấu một luật cộng trừ. Bỏ số vào, xem số đi ra và đoán xem máy đã làm gì!</p>
-      <div class="lv">${LEVELS.map((L, i) => `<div class="${unlocked(i) ? '' : 'lock'} ${i === c0 ? 'cur' : ''}" data-act="lv" data-i="${i}" title="${ZONE(i)}">${unlocked(i) ? i + 1 : '🔒'}<small>${'★'.repeat(prog.stars[i] || 0) || '&nbsp;'}</small></div>`).join('')}</div>${menuButtons()}
-      <ul class="how"><li>Bảng đen ghi các cặp <b>số vào ➜ số ra</b>. Tìm xem máy đã <b>cộng</b> hay <b>trừ</b> bao nhiêu.</li><li>Đoán số đi ra cho 3 số mới, rồi chọn đúng <b>luật bí mật</b>.</li><li>Máy càng về sau càng khó: số lớn, hai bước, máy đặc biệt. Không nhầm lần nào được ⭐⭐⭐.</li></ul>`); },
-  action(act, el) { if (act === 'lv') { const i = +el.dataset.i; if (!unlocked(i)) return; GAME.sel = i; card.querySelectorAll('.lv div').forEach(d => d.classList.toggle('cur', +d.dataset.i === i)); return; }
+  hint() { const r = qs[q]; return [{ from: () => logPos(0), kind: 'tap', text: '💡 ' + rule.h + (r === 'rule' ? ' Thử từng luật với mọi cặp trên bảng.' : r.rev ? ' Lần này biết số ra, hãy làm ngược lại để tìm số vào.' : '') }]; },
+  menu() { let c0 = 0; while (c0 < LEVELS.length - 1 && prog.stars[c0]) c0++; GAME.sel = c0; chap = GAME.chOf(c0);
+    showCard(`<h1>⚙️ CỖ MÁY BÍ ẨN</h1><p class="sub">Mỗi cỗ máy giấu một luật. Xem số vào, số ra rồi đoán xem máy đã làm gì! Chọn chặng nào trước cũng được.</p>
+      <div class="chs">${CHAPS.map((q, k) => `<button data-act="chap" data-i="${k}" class="${k === chap ? 'on' : ''}" title="${q[1]}">${q[0]}<small>${q[1]}</small></button>`).join('')}</div>
+      <div class="lv">${LEVELS.map((L, i) => `<div class="${unlocked(i) ? '' : 'lock'} ${i === c0 ? 'cur' : ''} ${GAME.chOf(i) === chap ? '' : 'hide'}" data-act="lv" data-i="${i}" title="${ZONE(i)}">${unlocked(i) ? i + 1 : '🔒'}<small>${'★'.repeat(prog.stars[i] || 0) || '&nbsp;'}</small></div>`).join('')}</div>${menuButtons()}
+      <ul class="how"><li>Bảng đen ghi các cặp <b>số vào ➜ số ra</b>. Luật đúng phải hợp với <b>mọi cặp</b>.</li><li>Trả lời 3 câu, rồi chọn đúng <b>luật bí mật</b>. Chặng <b>Tìm ngược</b> cho số ra, phải tìm số vào.</li><li>Mỗi lần chơi máy đổi luật và đổi số. Không nhầm lần nào được ⭐⭐⭐.</li></ul>`); },
+  action(act, el) { if (act === 'chap') { chap = +el.dataset.i; card.querySelectorAll('.chs button').forEach((b, k) => b.classList.toggle('on', k === chap)); card.querySelectorAll('.lv div').forEach(d => d.classList.toggle('hide', GAME.chOf(+d.dataset.i) !== chap)); return; }
+    if (act === 'lv') { const i = +el.dataset.i; if (!unlocked(i)) return; GAME.sel = i; card.querySelectorAll('.lv div').forEach(d => d.classList.toggle('cur', +d.dataset.i === i)); return; }
     if (act === 'next') { app = 'play'; hideCard(); return loadLevel(LV + 1); } if (act === 'replay') { app = 'play'; hideCard(); return loadLevel(LV); } },
   pauseExtra() { return '<button class="btn ghost" data-act="replay">↺ Chơi lại</button>'; },
   start() { loadLevel(GAME.sel || 0); }, resize() { layout(); }, down, move() { }, up() { },
